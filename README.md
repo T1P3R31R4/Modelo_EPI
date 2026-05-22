@@ -213,3 +213,17 @@ Antes de executar `npm start`, confirme:
 ```bash
 npm start
 ```
+
+# Rodando o Frontend (Instruções para o Professor)
+
+Após garantir que a API está rodando no terminal, siga estes passos para visualizar a interface do projeto:
+
+Abra a pasta do projeto no VSCode.
+
+Na aba de Extensões do VSCode (Ctrl+Shift+X), busque e instale a extensão Live Server.
+
+Abra o arquivo principal do frontend (geralmente index.html).
+
+Clique no botão Go Live que aparecerá no canto inferior direito da janela do VSCode (ou clique com o botão direito no código do HTML e selecione "Open with Live Server").
+
+O navegador abrirá automaticamente e você poderá interagir com a aplicação visualmente, que já estará se comunicando com o servidor Node.js rodando em segundo plano.

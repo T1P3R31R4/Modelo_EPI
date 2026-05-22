@@ -1,4 +1,5 @@
 const express = require("express");
+const cors = require("cors");
 const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
@@ -375,6 +376,7 @@ async function bootstrap() {
     }
 
     const app = express();
+    app.use(cors());
 
     app.post("/infer", upload.single("image"), async (req, res) => {
         if (!req.file) {

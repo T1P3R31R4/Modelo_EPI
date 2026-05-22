@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Inferência CNN</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+        }
+        .preview-box {
+            margin: 20px 0;
+            min-height: 200px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #fafafa;
+        }
+        #imagePreview {
+            max-width: 100%;
+            max-height: 250px;
+            display: none;
+            border-radius: 4px;
+        }
+        input[type="file"] {
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #aaa; cursor: not-allowed; }
+        
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+            text-align: left;
+        }
+        .success { background-color: #f8f9fa; border: 1px solid #ddd; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; text-align: center; }
+        
+        /* Novas classes para as cores das porcentagens */
+        .prediction-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .prediction-item:last-child {
+            border-bottom: none;
+        }
+        .percent-green { color: #28a745; font-weight: bold; }
+        .percent-red { color: #dc3545; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Verificação de EPI's</h2>
+        
+        <input type="file" id="imageInput" accept="image/*">
+        
+        <div class="preview-box">
+            <span id="placeholderText">Nenhuma imagem selecionada</span>
+            <img id="imagePreview" alt="Preview da imagem">
+        </div>
+
+        <button id="sendBtn" disabled>Analisar Imagem</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const placeholderText = document.getElementById('placeholderText');
+        const sendBtn = document.getElementById('sendBtn');
+        const resultDiv = document.getElementById('result');
+
+        // Mostrar o preview da imagem
+        imageInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    placeholderText.style.display = 'none';
+                    sendBtn.disabled = false;
+                    resultDiv.style.display = 'none'; 
+                }
+                reader.readAsDataURL(file);
+            } else {
+                imagePreview.style.display = 'none';
+                placeholderText.style.display = 'block';
+                sendBtn.disabled = true;
+            }
+        });
+
+        // Fazer a requisição para a API
+        sendBtn.addEventListener('click', async function() {
+            const file = imageInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            sendBtn.disabled = true;
+            sendBtn.innerText = 'Processando...';
+            resultDiv.style.display = 'block';
+            resultDiv.className = '';
+            resultDiv.innerHTML = '<div style="text-align: center;">Analisando EPIs...</div>';
+
+            try {
+                const response = await fetch('http://localhost:3000/infer', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Erro na resposta da API');
+
+                const data = await response.json();
+
+                if (data.ok && data.topPredictions) {
+                    resultDiv.className = 'success';
+                    
+                    let htmlContent = '<h3 style="margin-top:0; text-align:center;">Resultados:</h3>';
+                    
+                    // Varre todas as predições retornadas pela API
+                    data.topPredictions.forEach(prediction => {
+                        const percent = (prediction.confidence * 100).toFixed(2);
+                        // Lógica da cor: >= 33% verde, < 33% vermelho
+                        const colorClass = percent >= 33 ? 'percent-green' : 'percent-red';
+                        
+                        htmlContent += `
+                            <div class="prediction-item">
+                                <strong>${prediction.class.toUpperCase()}</strong>
+                                <span class="${colorClass}">${percent}%</span>
+                            </div>
+                        `;
+                    });
+
+                    resultDiv.innerHTML = htmlContent;
+                } else {
+                    throw new Error('A API retornou um formato inesperado.');
+                }
+
+            } catch (error) {
+                console.error(error);
+                resultDiv.className = 'error';
+                resultDiv.innerHTML = 'Erro de conexão. Verifique se a API está rodando na porta 3000 e se o CORS está ativo no servidor.';
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerText = 'Analisar Novamente';
+            }
+        });
+    </script>
+</body>
+</html>
